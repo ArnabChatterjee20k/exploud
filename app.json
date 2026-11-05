@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "Exploud",
+    "slug": "exploud",
+    "scheme": "exploud",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "platforms": [
+      "android"
+    ],
+    "android": {
+      "package": "com.arnab.exploud",
+      "adaptiveIcon": {
+        "backgroundColor": "#0a0a0a",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/geist-mono/400Regular/GeistMono_400Regular.ttf"
+          ]
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#ffffff"
+        }
+      ],
+      "./plugins/withAppwritePushAndroid"
+    ],
+    "extra": {
+      "appwriteEndpoint": "https://sgp.cloud.appwrite.io/v1",
+      "appwriteProjectId": "6a113777000db893b12e",
+      "appwritePushProviderId": "appwrite-push",
+      "databaseId": "exploud",
+      "notificationsTableId": "notifications"
+    },
+    "backgroundColor": "#0a0a0a"
+  }
+}

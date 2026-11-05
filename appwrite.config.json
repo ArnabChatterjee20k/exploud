@@ -1,0 +1,42 @@
+{
+  "projectId": "6a113777000db893b12e",
+  "endpoint": "https://sgp.cloud.appwrite.io/v1",
+  "tablesDB": [
+    { "$id": "exploud", "name": "exploud", "enabled": true }
+  ],
+  "tables": [
+    {
+      "$id": "notifications",
+      "$permissions": [],
+      "databaseId": "exploud",
+      "name": "notifications",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        { "key": "title", "type": "varchar", "required": true, "array": false, "size": 200, "default": null },
+        { "key": "body", "type": "varchar", "required": false, "array": false, "size": 1000, "default": null },
+        { "key": "url", "type": "varchar", "required": false, "array": false, "size": 2000, "default": null },
+        { "key": "source", "type": "varchar", "required": false, "array": false, "size": 64, "default": null },
+        { "key": "read", "type": "boolean", "required": false, "array": false, "default": false }
+      ],
+      "indexes": []
+    }
+  ],
+  "functions": [
+    {
+      "$id": "notify",
+      "name": "notify",
+      "runtime": "node-22",
+      "execute": ["any"],
+      "events": [],
+      "schedule": "",
+      "timeout": 15,
+      "enabled": true,
+      "logging": true,
+      "entrypoint": "src/main.js",
+      "commands": "npm install",
+      "scopes": ["rows.write", "messages.write"],
+      "path": "functions/notify"
+    }
+  ]
+}
