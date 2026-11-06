@@ -62,8 +62,17 @@
       "appwriteProjectId": "6a113777000db893b12e",
       "appwritePushProviderId": "appwrite-push",
       "databaseId": "exploud",
-      "notificationsTableId": "notifications"
+      "notificationsTableId": "notifications",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "6407facc-5f9d-45c2-8d6f-97810f02785c"
+      }
     },
-    "backgroundColor": "#0a0a0a"
+    "backgroundColor": "#0a0a0a",
+    "owner": "arnabappwrite"
   }
 }
