@@ -40,3 +40,16 @@ export const inboxChanged = {
     return () => void listeners.delete(l);
   },
 };
+
+export async function countUnread() {
+  const res = await tables.listRows<InboxItem>({
+    databaseId: config.databaseId,
+    tableId: config.notificationsTableId,
+    queries: [Query.equal('read', [false]), Query.limit(1)],
+  });
+  return res.total;
+}
+
+export async function markAllRead(items: InboxItem[]) {
+  await Promise.all(items.filter((i) => !i.read).map((i) => markRead(i.$id)));
+}
