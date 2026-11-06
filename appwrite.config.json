@@ -2,7 +2,11 @@
   "projectId": "6a113777000db893b12e",
   "endpoint": "https://sgp.cloud.appwrite.io/v1",
   "tablesDB": [
-    { "$id": "exploud", "name": "exploud", "enabled": true }
+    {
+      "$id": "exploud",
+      "name": "exploud",
+      "enabled": true
+    }
   ],
   "tables": [
     {
@@ -13,13 +17,149 @@
       "enabled": true,
       "rowSecurity": true,
       "columns": [
-        { "key": "title", "type": "varchar", "required": true, "array": false, "size": 200, "default": null },
-        { "key": "body", "type": "varchar", "required": false, "array": false, "size": 1000, "default": null },
-        { "key": "url", "type": "varchar", "required": false, "array": false, "size": 2000, "default": null },
-        { "key": "source", "type": "varchar", "required": false, "array": false, "size": 64, "default": null },
-        { "key": "read", "type": "boolean", "required": false, "array": false, "default": false }
+        {
+          "key": "title",
+          "type": "varchar",
+          "required": true,
+          "array": false,
+          "size": 200,
+          "default": null
+        },
+        {
+          "key": "body",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 1000,
+          "default": null
+        },
+        {
+          "key": "url",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 2000,
+          "default": null
+        },
+        {
+          "key": "source",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": null
+        },
+        {
+          "key": "read",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        }
       ],
       "indexes": []
+    },
+    {
+      "$id": "agents",
+      "$permissions": [],
+      "databaseId": "exploud",
+      "name": "agents",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "name",
+          "type": "varchar",
+          "required": true,
+          "array": false,
+          "size": 64,
+          "default": null
+        },
+        {
+          "key": "code",
+          "type": "varchar",
+          "required": true,
+          "array": false,
+          "size": 8,
+          "default": null
+        },
+        {
+          "key": "status",
+          "type": "enum",
+          "required": true,
+          "array": false,
+          "elements": [
+            "pending",
+            "approved",
+            "active"
+          ],
+          "default": null
+        },
+        {
+          "key": "deviceHash",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": null
+        },
+        {
+          "key": "tokenHash",
+          "type": "varchar",
+          "required": false,
+          "array": false,
+          "size": 64,
+          "default": null
+        },
+        {
+          "key": "expiresAt",
+          "type": "datetime",
+          "required": false,
+          "array": false,
+          "default": null
+        },
+        {
+          "key": "lastUsedAt",
+          "type": "datetime",
+          "required": false,
+          "array": false,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "key": "by_device",
+          "type": "key",
+          "columns": [
+            "deviceHash"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "by_token",
+          "type": "key",
+          "columns": [
+            "tokenHash"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "by_status",
+          "type": "key",
+          "columns": [
+            "status",
+            "expiresAt"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
     }
   ],
   "functions": [
@@ -27,7 +167,9 @@
       "$id": "notify",
       "name": "notify",
       "runtime": "node-22",
-      "execute": ["any"],
+      "execute": [
+        "any"
+      ],
       "events": [],
       "schedule": "",
       "timeout": 15,
@@ -35,7 +177,11 @@
       "logging": true,
       "entrypoint": "src/main.js",
       "commands": "npm install",
-      "scopes": ["rows.write", "messages.write"],
+      "scopes": [
+        "rows.read",
+        "rows.write",
+        "messages.write"
+      ],
       "path": "functions/notify"
     }
   ]
