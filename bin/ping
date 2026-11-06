@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Send yourself an Exploud ping with the shared token from .env.local.
+#   bin/ping "Title" ["Body"] ["https://link"] ["source"]
+set -euo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"
+set -a; . "$here/.env.local"; set +a
+
+title="${1:-Timing test}"
+body="${2:-Sent at $(date +%H:%M:%S)}"
+url="${3:-}"
+source="${4:-mac}"
+
+jq -n --arg t "$title" --arg b "$body" --arg u "$url" --arg s "$source" \
+  '{title: $t, body: $b, source: $s} + (if $u != "" then {url: $u} else {} end)' |
+curl -sS -X POST "$EXPLOUD_URL" \
+  -H "Authorization: Bearer $EXPLOUD_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-binary @-
+echo
