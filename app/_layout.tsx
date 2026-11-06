@@ -28,11 +28,19 @@ function Root() {
   const pathname = usePathname();
   const onInbox = useRef(false);
   onInbox.current = pathname === '/inbox';
+  // Pings opened from the system tray. Opening one brings the app forward, the stream then
+  // replays the same message, and a toast for it would cover the page it just opened.
+  const opened = useRef(new Set<string>());
 
   const open = (data: ExploudData | null, how: 'opened' | 'launched' | 'toast' = 'toast') => {
     if (!data) return;
     if (__DEV__) console.log(`[exploud] ${how}: ${data.source ?? ''} ${data.notificationId ?? ''}`);
-    if (data.notificationId) markRead(data.notificationId).then(inboxChanged.emit, () => {});
+    const id = data.notificationId;
+    if (id) {
+      opened.current.add(id);
+      setToast((t) => (t?.data?.notificationId === id ? null : t));
+      markRead(id).then(inboxChanged.emit, () => {});
+    }
     if (data.url) router.push({ pathname: '/web', params: { url: data.url, title: data.source ?? '' } });
     else router.push('/inbox');
   };
@@ -44,7 +52,8 @@ function Root() {
       // Arrives here only while the app is on screen; in the background the SDK posts the notification.
       inboxChanged.emit();
       // On the inbox the new row already shows the ping; elsewhere, a toast announces it.
-      if (!onInbox.current) setToast(envelope);
+      const id = envelope.data?.notificationId;
+      if (!onInbox.current && !(id && opened.current.has(id))) setToast(envelope);
     }).catch((e) => console.warn('[exploud] push subscribe failed', e));
 
     // The tap that launched the app is reported once, so read it once.
