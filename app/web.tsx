@@ -63,7 +63,10 @@ export default function Web() {
         onLoadProgress={(e: { nativeEvent: { progress: number } }) => setProgress(e.nativeEvent.progress)}
         // target=_blank links open in this view instead of being dropped.
         setSupportMultipleWindows={false}
-        thirdPartyCookiesEnabled
+        // Keep third-party cookies off (the Android default). The WebView shares the app's cookie jar,
+        // so a page on another site calling this Appwrite project (openfeed creates an anonymous
+        // session) would otherwise overwrite the app's session cookie and stop background push.
+        thirdPartyCookiesEnabled={false}
         domStorageEnabled
         allowsFullscreenVideo
         mediaPlaybackRequiresUserAction={false}
