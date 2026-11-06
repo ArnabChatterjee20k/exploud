@@ -29,19 +29,30 @@
       "expo-router",
       "expo-status-bar",
       [
-        "expo-font",
+        "expo-splash-screen",
         {
-          "fonts": [
-            "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
-            "./node_modules/@expo-google-fonts/geist-mono/400Regular/GeistMono_400Regular.ttf"
-          ]
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#0a0a0a"
         }
       ],
       [
         "expo-notifications",
         {
-          "icon": "./assets/android-icon-monochrome.png",
-          "color": "#ffffff"
+          "icon": "./assets/notification-icon.png",
+          "color": "#ff7a17"
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf",
+            "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/geist-mono/400Regular/GeistMono_400Regular.ttf"
+          ]
         }
       ],
       "./plugins/withAppwritePushAndroid"
