@@ -19,8 +19,15 @@ let subscription: PushSubscription | null = null;
  */
 export async function startPush(onMessage: (envelope: Envelope) => void) {
   if (subscription) return subscription;
+  if (__DEV__) {
+    push
+      .onOpen(() => console.log('[exploud] push connected'))
+      .onClose(() => console.log('[exploud] push disconnected'))
+      .onError((e) => console.warn('[exploud] push error', e.message));
+  }
   subscription = await push.subscribe(
     (message: PushMessage) => {
+      if (__DEV__) console.log('[exploud] push message', message.topic, message.data);
       try {
         onMessage(JSON.parse(message.data) as Envelope);
       } catch {
@@ -29,6 +36,7 @@ export async function startPush(onMessage: (envelope: Envelope) => void) {
     },
     { background: true, retry: true, title: 'Exploud' },
   );
+  if (__DEV__) console.log('[exploud] push subscribed (background)');
   return subscription;
 }
 
