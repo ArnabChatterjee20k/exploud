@@ -20,7 +20,7 @@ CI / agent ──POST + Bearer──▶ notify function ──createRow──▶
 
 ## Setup
 
-1. Deploy the backend (`appwrite.config.json`: `exploud` database, `notifications` table, `notify` function):
+1. Deploy the backend (`appwrite.config.json`: `exploud` database, `notifications` and `agents` tables, `notify` function):
    ```sh
    npx appwrite-cli login --endpoint https://sgp.cloud.appwrite.io/v1
    npx appwrite-cli push tables && npx appwrite-cli push functions
@@ -29,7 +29,7 @@ CI / agent ──POST + Bearer──▶ notify function ──createRow──▶
 
    | Variable | Value |
    |---|---|
-   | `NOTIFY_TOKEN` | a long random secret (`openssl rand -hex 32`) |
+   | `NOTIFY_TOKEN` | a long random secret (`openssl rand -hex 32`) for CI; agents pair instead |
    | `OWNER_USER_ID` | your user ID (shown in the app under Settings) |
    | `ALLOWED_HOSTS` | `arnabchatterjee20k.github.io,*.appwrite.network,github.com` |
 
@@ -37,6 +37,39 @@ CI / agent ──POST + Bearer──▶ notify function ──createRow──▶
 4. Build and install: `pnpm install && pnpm android` (needs a dev build because Push uses native modules).
 
 ## Sending a ping
+
+There are two ways to authenticate, and both use `Authorization: Bearer …` on `POST /`:
+
+- **Paired agents (recommended).** Each agent pairs once and gets its own token, which you approve on your phone and can revoke on its own. See below.
+- **The shared `NOTIFY_TOKEN`**, for CI where you store it as a secret.
+
+### Pairing an agent
+
+Pairing works like signing in to a TV:
+
+```sh
+node bin/exploud.mjs pair --name "Claude Code on MacBook"
+# Pair request sent to your phone as "Claude Code on MacBook".
+# Code: K7QF3M  (approve in Exploud only if it shows this code)
+```
+
+1. Your phone gets a **Pair request** push.
+2. Tap it, check that the code matches, and approve.
+3. The command saves the agent's token to `~/.config/exploud/credentials.json` (mode 600).
+4. From then on the agent pings with `node bin/exploud.mjs ping "Build failed" --body "…" --url https://…`, and never sees the token itself.
+
+Its pings always show the name you approved. **Settings → Agents** lists every paired agent, when it last pinged, and a **Revoke** button.
+
+The HTTP flow, for clients without the script:
+
+| Call | Returns |
+|---|---|
+| `POST /pair {"name"}` (no auth) | `201 {deviceCode, userCode, expiresIn: 600, interval: 3}`. You get the push. At most 3 requests can be pending at once (`429`). |
+| `POST /pair/poll {"deviceCode"}` | `202` while pending, `200 {token}` once after you approve, `404` if denied, revoked or already used, `410` if it expired. |
+
+Only the SHA-256 hashes of the device code and the token are stored. Denying or revoking deletes the row.
+
+### With the shared token
 
 ```sh
 curl -fsS -X POST "$EXPLOUD_URL" \
