@@ -73,7 +73,8 @@
       },
       "eas": {
         "projectId": "6407facc-5f9d-45c2-8d6f-97810f02785c"
-      }
+      },
+      "agentsTableId": "agents"
     },
     "backgroundColor": "#0a0a0a",
     "owner": "arnabappwrite",

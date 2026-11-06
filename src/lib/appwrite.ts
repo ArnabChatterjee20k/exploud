@@ -8,6 +8,7 @@ type Extra = {
   appwritePushProviderId: string;
   databaseId: string;
   notificationsTableId: string;
+  agentsTableId: string;
 };
 
 const extra = Constants.expoConfig?.extra as Extra;
@@ -17,6 +18,7 @@ export const config: Extra = {
   ...extra,
   appwriteEndpoint: process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT || extra.appwriteEndpoint,
   appwriteProjectId: process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID || extra.appwriteProjectId,
+  agentsTableId: extra.agentsTableId ?? 'agents',
 };
 
 export const client = new Client()

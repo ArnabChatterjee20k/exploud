@@ -34,7 +34,12 @@ function Root() {
 
   const open = (data: ExploudData | null, how: 'opened' | 'launched' | 'toast' = 'toast') => {
     if (!data) return;
-    if (__DEV__) console.log(`[exploud] ${how}: ${data.source ?? ''} ${data.notificationId ?? ''}`);
+    if (__DEV__) console.log(`[exploud] ${how}: ${data.type ?? data.source ?? ''} ${data.pairId ?? data.notificationId ?? ''}`);
+    if (data.type === 'pair' && data.pairId) {
+      setToast(null);
+      router.push({ pathname: '/pair', params: { id: data.pairId } });
+      return;
+    }
     const id = data.notificationId;
     if (id) {
       opened.current.add(id);
@@ -50,7 +55,7 @@ function Root() {
 
     startPush((envelope) => {
       // Arrives here only while the app is on screen; in the background the SDK posts the notification.
-      inboxChanged.emit();
+      if (envelope.data?.type !== 'pair') inboxChanged.emit();
       // On the inbox the new row already shows the ping; elsewhere, a toast announces it.
       const id = envelope.data?.notificationId;
       if (!onInbox.current && !(id && opened.current.has(id))) setToast(envelope);
@@ -88,6 +93,7 @@ function Root() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="web" />
           <Stack.Screen name="link" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="pair" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         </Stack.Protected>
         <Stack.Protected guard={!user}>
           <Stack.Screen name="login" options={{ headerShown: false }} />

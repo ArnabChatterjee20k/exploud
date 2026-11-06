@@ -1,8 +1,8 @@
 import type { PushMessage, PushNotificationOpened, PushSubscription } from 'react-native-appwrite';
 import { push } from './appwrite';
 
-/** What /notify puts in `data` (see functions/notify). */
-export type ExploudData = { url?: string; source?: string; notificationId?: string };
+/** What /notify puts in `data` (see functions/notify): a ping, or `type: 'pair'` for a pair request. */
+export type ExploudData = { url?: string; source?: string; notificationId?: string; type?: 'pair'; pairId?: string };
 
 export type Envelope = {
   messageId?: string;
@@ -53,5 +53,7 @@ export function asExploudData(opened: PushNotificationOpened | null): ExploudDat
     url: typeof d.url === 'string' ? d.url : undefined,
     source: typeof d.source === 'string' ? d.source : undefined,
     notificationId: typeof d.notificationId === 'string' ? d.notificationId : undefined,
+    type: d.type === 'pair' ? 'pair' : undefined,
+    pairId: typeof d.pairId === 'string' ? d.pairId : undefined,
   };
 }

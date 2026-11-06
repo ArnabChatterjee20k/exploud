@@ -1,12 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { PushBackgroundStatus } from 'react-native-appwrite';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Dot, Icon, Row, ScreenHeader, Section } from '@/components/ui';
 import { push } from '@/lib/appwrite';
+import { listAgents, removeAgent, timeAgo, type Agent } from '@/lib/agents';
 import { useSession } from '@/lib/session';
 import { colors, radius, space, type } from '@/theme';
 
@@ -18,7 +19,9 @@ import { colors, radius, space, type } from '@/theme';
 export default function Settings() {
   const insets = useSafeAreaInsets();
   const { user, signOut } = useSession();
+  const router = useRouter();
   const [status, setStatus] = useState<PushBackgroundStatus | null>(null);
+  const [agents, setAgents] = useState<Agent[] | null>(null);
 
   const refresh = useCallback(() => {
     push.backgroundStatus().then(
@@ -32,6 +35,7 @@ export default function Settings() {
       },
       () => setStatus(null),
     );
+    listAgents().then(setAgents, () => setAgents(null));
   }, []);
   useFocusEffect(refresh);
   // The permission screens are other apps' activities, so re-check when we come back.
@@ -44,6 +48,16 @@ export default function Settings() {
     Alert.alert('Sign out?', 'Pings stop arriving on this device until you sign in again.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: signOut },
+    ]);
+
+  const confirmRevoke = (agent: Agent) =>
+    Alert.alert(`Revoke ${agent.name}?`, 'Its token stops working right away. It can ask to pair again.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Revoke',
+        style: 'destructive',
+        onPress: () => removeAgent(agent.$id).then(refresh, (e) => Alert.alert('Could not revoke', e.message)),
+      },
     ]);
 
   const punctual = status && !status.bestEffort;
@@ -99,6 +113,42 @@ export default function Settings() {
               leading={<Icon name="alert-triangle" size={20} color={colors.accent} />}
             />
           ) : null}
+        </Section>
+
+        <Section
+          label="Agents"
+          footer="Agents and scripts ask to pair with POST /pair on the notify function; you approve them here or from the ping. Each gets its own token."
+        >
+          {agents && agents.length > 0 ? (
+            agents.map((a) =>
+              a.status === 'active' ? (
+                <Row
+                  key={a.$id}
+                  title={a.name}
+                  subtitle={a.lastUsedAt ? `Last ping ${timeAgo(a.lastUsedAt)}` : `Paired ${timeAgo(a.$updatedAt)} · no pings yet`}
+                  leading={<Icon name="terminal" size={20} color={colors.mute} />}
+                  trailing={<Text style={[type.callout, { color: colors.danger }]}>Revoke</Text>}
+                  onPress={() => confirmRevoke(a)}
+                />
+              ) : (
+                <Row
+                  key={a.$id}
+                  title={a.name}
+                  subtitle={a.status === 'pending' ? `Wants to pair · code ${a.code}` : 'Approved · waiting for the agent'}
+                  leading={<Icon name="terminal" size={20} color={a.status === 'pending' ? colors.accent : colors.mute} />}
+                  trailing={a.status === 'pending' ? <Dot /> : undefined}
+                  chevron
+                  onPress={() => (a.status === 'pending' ? router.push({ pathname: '/pair', params: { id: a.$id } }) : confirmRevoke(a))}
+                />
+              ),
+            )
+          ) : (
+            <Row
+              title={agents ? 'No agents paired' : 'Agents unavailable'}
+              subtitle={agents ? 'Pair requests show up here' : 'Open Settings again in a moment'}
+              leading={<Icon name="terminal" size={20} color={colors.faint} />}
+            />
+          )}
         </Section>
 
         <Section label="Account" footer="Tap the user ID to copy it. The notify function sends pings to this user.">
