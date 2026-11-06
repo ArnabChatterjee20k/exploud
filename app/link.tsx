@@ -1,60 +1,92 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ID } from 'react-native-appwrite';
-import { Eyebrow, Field, Pill } from '@/components/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Favicon, Field } from '@/components/ui';
 import { hostOf, normalizeUrl, useQuickLinks } from '@/lib/links';
-import { colors, space, type } from '@/theme';
+import { colors, radius, space, type } from '@/theme';
 
-/** Add a quick link, or edit one when opened with ?id=. */
+/** Add a link, or edit one when opened with ?id=. */
 export default function LinkEditor() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { get, save } = useQuickLinks();
   const existing = id ? get(id) : undefined;
 
-  const [title, setTitle] = useState(existing?.title ?? '');
   const [url, setUrl] = useState(existing?.url ?? '');
+  const [title, setTitle] = useState(existing?.title ?? '');
   const [error, setError] = useState<string | null>(null);
+  const normalized = normalizeUrl(url);
 
   const submit = () => {
-    const normalized = normalizeUrl(url);
-    if (!normalized) return setError('Enter a valid http(s) URL');
+    if (!normalized) return setError('Enter a web address, like example.com');
     save({ id: existing?.id ?? ID.unique(), title: title.trim() || hostOf(normalized), url: normalized });
     router.back();
   };
 
   return (
-    <View style={styles.root}>
-      <Eyebrow>{existing ? 'Edit link' : 'New link'}</Eyebrow>
-      <Text style={[type.displaySm, { marginBottom: space.xl }]}>{existing ? existing.title : 'Add a quick link'}</Text>
-
-      <Eyebrow small>URL</Eyebrow>
-      <Field
-        placeholder="arnabchatterjee20k.github.io/openassets"
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-        autoFocus={!existing}
-        value={url}
-        onChangeText={(t) => {
-          setUrl(t);
-          setError(null);
-        }}
-      />
-      <View style={{ height: space.md }} />
-      <Eyebrow small>Name (optional)</Eyebrow>
-      <Field placeholder="Open Assets" value={title} onChangeText={setTitle} onSubmitEditing={submit} />
-      {error ? <Text style={[type.bodySm, { color: colors.sunset }]}>{error}</Text> : null}
-      <View style={styles.actions}>
-        <Pill label="Cancel" onPress={() => router.back()} />
-        <Pill label={existing ? 'Save' : 'Add link'} variant="primary" onPress={submit} />
+    <KeyboardAvoidingView behavior="height" style={[styles.root, { paddingTop: insets.top }]}>
+      <View style={styles.bar}>
+        <HeaderAction label="Cancel" onPress={() => router.back()} />
+        <Text style={type.headline}>{existing ? 'Edit link' : 'New link'}</Text>
+        <HeaderAction label="Save" strong disabled={!normalized} onPress={submit} />
       </View>
-    </View>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <Field
+          label="Address"
+          placeholder="arnabchatterjee20k.github.io/openassets"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          autoFocus={!existing}
+          returnKeyType="next"
+          value={url}
+          onChangeText={(t) => {
+            setUrl(t);
+            setError(null);
+          }}
+        />
+        <Field label="Name" placeholder={normalized ? hostOf(normalized) : 'Optional'} value={title} onChangeText={setTitle} returnKeyType="done" onSubmitEditing={submit} />
+        {error ? <Text style={[type.callout, { color: colors.danger }]}>{error}</Text> : null}
+        {normalized ? (
+          <View style={styles.preview}>
+            <Favicon url={normalized} label={title || hostOf(normalized)} size={40} />
+            <View style={{ flex: 1 }}>
+              <Text style={type.headline} numberOfLines={1}>
+                {title.trim() || hostOf(normalized)}
+              </Text>
+              <Text style={type.caption} numberOfLines={1}>
+                {normalized}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+function HeaderAction({ label, onPress, strong, disabled }: { label: string; onPress: () => void; strong?: boolean; disabled?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={10} style={{ minWidth: 64, alignItems: strong ? 'flex-end' : 'flex-start' }}>
+      <Text style={[type.button, { color: strong ? colors.accent : colors.body }, disabled && { opacity: 0.35 }]}>{label}</Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.canvas, padding: space.xl, gap: space.sm },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm, marginTop: space.xl },
+  root: { flex: 1, backgroundColor: colors.canvas },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: 52,
+    paddingHorizontal: space.xl,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.hairline,
+  },
+  body: { padding: space.xl, gap: space.xl },
+  preview: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
 });

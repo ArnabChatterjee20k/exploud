@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Card, Eyebrow, Field, Pill } from '@/components/ui';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, Field } from '@/components/ui';
 import { useSession } from '@/lib/session';
-import { colors, space, type } from '@/theme';
+import { colors, radius, space, type } from '@/theme';
 
 export default function Login() {
+  const insets = useSafeAreaInsets();
   const { signIn, signUp } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,29 +27,71 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView behavior="height" style={styles.root}>
-      <View style={styles.hero}>
-        <Eyebrow>Exploud</Eyebrow>
-        <Text style={type.displayMd}>Pings from CI and agents.</Text>
-        <Text style={type.bodyLg}>Tap one and the page opens right here.</Text>
-      </View>
-      <Card style={{ backgroundColor: colors.canvasSoft, gap: space.md }}>
-        <Eyebrow small>{mode === 'in' ? 'Sign in' : 'Create account'}</Eyebrow>
-        <Field placeholder="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-        <Field placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} onSubmitEditing={submit} />
-        {error ? <Text style={[type.bodySm, { color: colors.sunset }]}>{error}</Text> : null}
-        <Pill variant="primary" label={mode === 'in' ? 'Sign in' : 'Create account'} busy={busy} onPress={submit} />
-        <Pressable onPress={() => setMode(mode === 'in' ? 'up' : 'in')} hitSlop={8}>
-          <Text style={[type.bodySm, { color: colors.mute, textAlign: 'center' }]}>
-            {mode === 'in' ? 'No account yet? Create one' : 'Have an account? Sign in'}
+    <KeyboardAvoidingView behavior="height" style={{ flex: 1, backgroundColor: colors.canvas }}>
+      <ScrollView
+        contentContainerStyle={[styles.body, { paddingTop: insets.top + space['4xl'], paddingBottom: insets.bottom + space['2xl'] }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.brand}>
+          <View style={styles.mark}>
+            <Image source={require('../assets/splash-icon.png')} style={{ width: 52, height: 52 }} />
+          </View>
+          <Text style={type.largeTitle}>Exploud</Text>
+          <Text style={[type.body, { color: colors.mute }]}>Pings from your CI runs and agents, opened right where you are.</Text>
+        </View>
+
+        <View style={{ gap: space.lg }}>
+          <Field
+            label="Email"
+            placeholder="you@example.com"
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+            textContentType="emailAddress"
+            returnKeyType="next"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <Field
+            label="Password"
+            placeholder={mode === 'in' ? 'Your password' : 'At least 8 characters'}
+            secureTextEntry
+            autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+            returnKeyType="go"
+            value={password}
+            onChangeText={setPassword}
+            onSubmitEditing={submit}
+          />
+          {error ? <Text style={[type.callout, { color: colors.danger }]}>{error}</Text> : null}
+          <Button
+            label={mode === 'in' ? 'Sign in' : 'Create account'}
+            busy={busy}
+            disabled={!email.trim() || !password}
+            onPress={submit}
+          />
+        </View>
+
+        <Pressable onPress={() => setMode(mode === 'in' ? 'up' : 'in')} hitSlop={10} style={{ alignSelf: 'center' }}>
+          <Text style={[type.callout, { color: colors.mute }]}>
+            {mode === 'in' ? 'New here? ' : 'Have an account? '}
+            <Text style={{ color: colors.ink }}>{mode === 'in' ? 'Create an account' : 'Sign in'}</Text>
           </Text>
         </Pressable>
-      </Card>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.canvas, justifyContent: 'center', padding: space.xl, gap: space['2xl'] },
-  hero: { gap: space.md },
+  body: { flexGrow: 1, paddingHorizontal: space['2xl'], gap: space['3xl'] },
+  brand: { gap: space.sm },
+  mark: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space.md,
+  },
 });

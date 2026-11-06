@@ -1,42 +1,42 @@
-// Tokens from DESIGN-x.ai.md: near-black canvas, hairline cards, pill buttons, weight 400 only,
-// Inter (Universal Sans substitute) + Geist Mono uppercase eyebrows. Dark only, no shadows.
+// Exploud design tokens. Dark only: near-black canvas, layered surfaces, white text and one
+// sunset accent used sparingly (unread state, primary emphasis). Inter for UI, Geist Mono for
+// small uppercase labels. Fonts are embedded by the expo-font plugin; Android names them by file.
 import type { TextStyle } from 'react-native';
 
 export const colors = {
-  primary: '#ffffff',
-  onPrimary: '#0a0a0a',
-  ink: '#ffffff',
-  body: '#dadbdf',
-  mute: '#7d8187',
-  hairline: '#212327',
-  pillBorder: 'rgba(255, 255, 255, 0.25)',
   canvas: '#0a0a0a',
-  canvasSoft: '#1a1c20',
-  canvasCard: '#191919',
-  canvasMid: '#363a3f',
-  sunset: '#ff7a17',
-  sunsetSoft: '#ffc285',
-  twilight: '#c4b5fd',
-  breeze: '#a0c3ec',
+  surface: '#141416', // grouped rows, inputs
+  surfaceRaised: '#1c1d21', // pressed rows, sheets
+  hairline: '#232428',
+  ink: '#f5f5f7',
+  body: '#c9cacf',
+  mute: '#7d8187',
+  faint: '#4a4d52',
+  accent: '#ff7a17',
+  accentSoft: 'rgba(255, 122, 23, 0.14)',
+  positive: '#5ec27f',
+  danger: '#ff5a52',
+  onPrimary: '#0a0a0a',
+  primary: '#ffffff',
 };
 
-export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, '2xl': 32, '3xl': 48, '4xl': 64 };
-export const radius = { sm: 8, pill: 9999 };
+export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, '2xl': 24, '3xl': 32, '4xl': 48 };
+export const radius = { sm: 8, md: 12, lg: 16, pill: 9999 };
 
-// Fonts are embedded at build time by the expo-font plugin (app.json); Android uses the file name.
-const sans = 'Inter_400Regular';
-const mono = 'GeistMono_400Regular';
+export const fonts = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  mono: 'GeistMono_400Regular',
+};
 
 export const type = {
-  displayMd: { fontFamily: sans, fontSize: 48, lineHeight: 48, letterSpacing: -1.2, color: colors.ink },
-  displaySm: { fontFamily: sans, fontSize: 32, lineHeight: 36, letterSpacing: -0.6, color: colors.ink },
-  displayXs: { fontFamily: sans, fontSize: 20, lineHeight: 28, color: colors.ink },
-  bodyLg: { fontFamily: sans, fontSize: 18, lineHeight: 28, color: colors.body },
-  bodyMd: { fontFamily: sans, fontSize: 16, lineHeight: 24, color: colors.ink },
-  bodySm: { fontFamily: sans, fontSize: 14, lineHeight: 20, color: colors.body },
-  captionMono: { fontFamily: mono, fontSize: 14, lineHeight: 20, letterSpacing: 1.4, textTransform: 'uppercase', color: colors.ink },
-  captionMonoSm: { fontFamily: mono, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.mute },
-  button: { fontFamily: sans, fontSize: 14, lineHeight: 20, color: colors.ink },
+  largeTitle: { fontFamily: fonts.semibold, fontSize: 30, lineHeight: 36, letterSpacing: -0.6, color: colors.ink },
+  title: { fontFamily: fonts.semibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.3, color: colors.ink },
+  headline: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: colors.ink },
+  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.body },
+  callout: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.body },
+  caption: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.mute },
+  label: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 14, letterSpacing: 1.1, textTransform: 'uppercase', color: colors.mute },
+  button: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink },
 } satisfies Record<string, TextStyle>;
-
-export const fonts = { sans, mono };
