@@ -23,7 +23,10 @@
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
-      ]
+      ],
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "plugins": [
       "expo-router",
@@ -73,6 +76,9 @@
       }
     },
     "backgroundColor": "#0a0a0a",
-    "owner": "arnabappwrite"
+    "owner": "arnabappwrite",
+    "updates": {
+      "url": "https://u.expo.dev/6407facc-5f9d-45c2-8d6f-97810f02785c"
+    }
   }
 }
