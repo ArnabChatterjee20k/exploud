@@ -1,12 +1,11 @@
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { PushBackgroundStatus } from 'react-native-appwrite';
+import { useCallback, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Dot, Icon, Row, ScreenHeader, Section } from '@/components/ui';
-import { push } from '@/lib/appwrite';
+import { allowExactAlarms, allowUnrestrictedBattery, useDeliveryStatus } from '@/lib/delivery';
 import { listAgents, removeAgent, timeAgo, type Agent } from '@/lib/agents';
 import { useSession } from '@/lib/session';
 import { colors, radius, space, type } from '@/theme';
@@ -20,29 +19,14 @@ export default function Settings() {
   const insets = useSafeAreaInsets();
   const { user, signOut } = useSession();
   const router = useRouter();
-  const [status, setStatus] = useState<PushBackgroundStatus | null>(null);
+  const { status, refresh: refreshStatus } = useDeliveryStatus();
   const [agents, setAgents] = useState<Agent[] | null>(null);
 
   const refresh = useCallback(() => {
-    push.backgroundStatus().then(
-      (st) => {
-        if (__DEV__ && st) {
-          console.log(
-            `[exploud] status: exact=${st.exactAlarms} battery=${st.ignoringBatteryOptimizations} restricted=${st.backgroundRestricted} bestEffort=${st.bestEffort}`,
-          );
-        }
-        setStatus(st);
-      },
-      () => setStatus(null),
-    );
+    refreshStatus();
     listAgents().then(setAgents, () => setAgents(null));
-  }, []);
+  }, [refreshStatus]);
   useFocusEffect(refresh);
-  // The permission screens are other apps' activities, so re-check when we come back.
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => state === 'active' && refresh());
-    return () => sub.remove();
-  }, [refresh]);
 
   const confirmSignOut = () =>
     Alert.alert('Sign out?', 'Pings stop arriving on this device until you sign in again.', [
@@ -63,12 +47,25 @@ export default function Settings() {
   const punctual = status && !status.bestEffort;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.canvas, paddingTop: insets.top }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.canvas,
+        paddingTop: insets.top,
+      }}
+    >
       <ScreenHeader title="Settings" />
       <ScrollView contentContainerStyle={{ paddingBottom: space['3xl'] }}>
         {status ? (
           <View style={styles.status}>
-            <View style={[styles.statusIcon, { backgroundColor: punctual ? 'rgba(94,194,127,0.14)' : colors.accentSoft }]}>
+            <View
+              style={[
+                styles.statusIcon,
+                {
+                  backgroundColor: punctual ? 'rgba(94,194,127,0.14)' : colors.accentSoft,
+                },
+              ]}
+            >
               <Icon name={punctual ? 'zap' : 'clock'} size={20} color={punctual ? colors.positive : colors.accent} />
             </View>
             <View style={{ flex: 1 }}>
@@ -92,19 +89,19 @@ export default function Settings() {
             leading={<Icon name="clock" size={20} color={colors.mute} />}
             trailing={status ? <Status ok={status.exactAlarms} /> : undefined}
             chevron={!!status && !status.exactAlarms}
-            onPress={status && !status.exactAlarms ? () => push.requestExactAlarms().then(refresh) : undefined}
+            onPress={status && !status.exactAlarms ? allowExactAlarms : undefined}
           />
           <Row
             title="Battery usage"
             subtitle="Lift background limits"
             leading={<Icon name="battery-charging" size={20} color={colors.mute} />}
-            trailing={status ? <Status ok={status.ignoringBatteryOptimizations} okLabel="Unrestricted" offLabel="Optimised" /> : undefined}
-            chevron={!!status && !status.ignoringBatteryOptimizations}
-            onPress={
-              status && !status.ignoringBatteryOptimizations
-                ? () => push.requestIgnoreBatteryOptimizations().then(refresh)
-                : undefined
+            trailing={
+              status ? (
+                <Status ok={status.ignoringBatteryOptimizations} okLabel="Unrestricted" offLabel="Optimised" />
+              ) : undefined
             }
+            chevron={!!status && !status.ignoringBatteryOptimizations}
+            onPress={status && !status.ignoringBatteryOptimizations ? allowUnrestrictedBattery : undefined}
           />
           {status?.backgroundRestricted ? (
             <Row
@@ -115,44 +112,65 @@ export default function Settings() {
           ) : null}
         </Section>
 
-        <Section
-          label="Agents"
-          footer="Agents and scripts ask to pair with POST /pair on the notify function; you approve them here or from the ping. Each gets its own token."
-        >
-          {agents && agents.length > 0 ? (
-            agents.map((a) =>
-              a.status === 'active' ? (
-                <Row
-                  key={a.$id}
-                  title={a.name}
-                  subtitle={a.lastUsedAt ? `Last ping ${timeAgo(a.lastUsedAt)}` : `Paired ${timeAgo(a.$updatedAt)} · no pings yet`}
-                  leading={<Icon name="terminal" size={20} color={colors.mute} />}
-                  trailing={<Text style={[type.callout, { color: colors.danger }]}>Revoke</Text>}
-                  onPress={() => confirmRevoke(a)}
-                />
-              ) : (
-                <Row
-                  key={a.$id}
-                  title={a.name}
-                  subtitle={a.status === 'pending' ? `Wants to pair · code ${a.code}` : 'Approved · waiting for the agent'}
-                  leading={<Icon name="terminal" size={20} color={a.status === 'pending' ? colors.accent : colors.mute} />}
-                  trailing={a.status === 'pending' ? <Dot /> : undefined}
-                  chevron
-                  onPress={() => (a.status === 'pending' ? router.push({ pathname: '/pair', params: { id: a.$id } }) : confirmRevoke(a))}
-                />
-              ),
-            )
-          ) : (
-            <Row
-              title={agents ? 'No agents paired' : 'Agents unavailable'}
-              subtitle={agents ? 'Pair requests show up here' : 'Open Settings again in a moment'}
-              leading={<Icon name="terminal" size={20} color={colors.faint} />}
-            />
-          )}
-        </Section>
+        {agents ? (
+          <Section
+            label="Agents"
+            footer="Agents and scripts ask to pair with POST /pair on the notify function; you approve them here or from the ping. Each gets its own token."
+          >
+            {agents.length > 0 ? (
+              agents.map((a) =>
+                a.status === 'active' ? (
+                  <Row
+                    key={a.$id}
+                    title={a.name}
+                    subtitle={
+                      a.lastUsedAt
+                        ? `Last ping ${timeAgo(a.lastUsedAt)}`
+                        : `Paired ${timeAgo(a.$updatedAt)} · no pings yet`
+                    }
+                    leading={<Icon name="terminal" size={20} color={colors.mute} />}
+                    trailing={<Text style={[type.callout, { color: colors.danger }]}>Revoke</Text>}
+                    onPress={() => confirmRevoke(a)}
+                  />
+                ) : (
+                  <Row
+                    key={a.$id}
+                    title={a.name}
+                    subtitle={
+                      a.status === 'pending' ? `Wants to pair · code ${a.code}` : 'Approved · waiting for the agent'
+                    }
+                    leading={
+                      <Icon name="terminal" size={20} color={a.status === 'pending' ? colors.accent : colors.mute} />
+                    }
+                    trailing={a.status === 'pending' ? <Dot /> : undefined}
+                    chevron
+                    onPress={() =>
+                      a.status === 'pending'
+                        ? router.push({
+                            pathname: '/pair',
+                            params: { id: a.$id },
+                          })
+                        : confirmRevoke(a)
+                    }
+                  />
+                ),
+              )
+            ) : (
+              <Row
+                title="No agents paired"
+                subtitle="Pair requests show up here"
+                leading={<Icon name="terminal" size={20} color={colors.faint} />}
+              />
+            )}
+          </Section>
+        ) : null}
 
         <Section label="Account" footer="Tap the user ID to copy it. The notify function sends pings to this user.">
-          <Row title={user?.email ?? 'Signed in'} subtitle="Email" leading={<Icon name="user" size={20} color={colors.mute} />} />
+          <Row
+            title={user?.email ?? 'Signed in'}
+            subtitle="Email"
+            leading={<Icon name="user" size={20} color={colors.mute} />}
+          />
           <Row
             title={user?.$id ?? ''}
             subtitle="User ID"
@@ -197,6 +215,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
   },
-  statusIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  statusIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });
